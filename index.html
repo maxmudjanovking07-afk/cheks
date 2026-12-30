@@ -215,8 +215,16 @@
                     <textarea id="tg-preview-text" rows="5"></textarea>
                 </div>
 
+                <div class="tg-guide hidden" id="tg-sent-guide">
+                    <strong>Chat ochildi! Endi Telegramda:</strong>
+                    <ol>
+                        <li><strong>Tez yuborish:</strong> chatda <code>Ctrl+V</code> bosib, Enter bosing (chek darhol yuboriladi).</li>
+                        <li><strong>PDF fayl qilib yuborish:</strong> skrepka (📎) → Fayl → Yuklamalar (Downloads) → <code id="tg-guide-filename">xostavar xaridingiz uchun raxmat.pdf</code> ni tanlang.</li>
+                    </ol>
+                </div>
+
                 <p class="modal-note">
-                    <strong>Telegram chatiga kirish + PDF</strong> kiritilgan raqam chatini (<code>t.me/+998...</code>) ochadi, <code>.pdf</code> chek faylni tayyorlab yuklab beradi va xabar matnini nusxalaydi. Telefonda <strong>PDF faylni Telegramga ulashish</strong> tugmasi PDF chekni bevosita Telegramga biriktiradi.
+                    Telegram xavfsizlik qoidasi tufayli sayt <code>t.me/+998...</code> orqali faylni sizning o'rningizga avtomatik biriktira olmaydi. Telefonda <strong>PDF faylni Telegramga ulashish</strong> tugmasidan foydalansangiz, PDF fayl to'g'ridan-to'g'ri birikib ochiladi.
                 </p>
             </div>
 
@@ -224,9 +232,10 @@
                 <button class="btn-telegram-action" id="tg-open-chat-btn" type="button">Telegram chatiga kirish + PDF</button>
                 <button class="btn-primary-action" id="tg-share-pdf-btn" type="button">PDF faylni Telegramga ulashish</button>
                 <div class="modal-actions-row">
-                    <button class="btn-outline" id="tg-download-pdf-btn" type="button">PDF yuklab olish</button>
+                    <button class="btn-outline" id="tg-copy-img-btn" type="button">Chek rasmini nusxalash</button>
                     <button class="btn-outline" id="tg-copy-text-btn" type="button">Matnni nusxalash</button>
                 </div>
+                <button class="btn-outline" id="tg-download-pdf-btn" type="button">PDF yuklab olish</button>
             </div>
         </div>
     </div>

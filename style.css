@@ -446,6 +446,40 @@ header p {
     background: white;
 }
 
+.tg-guide {
+    background: #ecfdf5;
+    border: 1px solid #6ee7b7;
+    color: #065f46;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    font-size: 0.82rem;
+    line-height: 1.5;
+}
+
+.tg-guide strong {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 0.86rem;
+}
+
+.tg-guide ol {
+    padding-left: 18px;
+}
+
+.tg-guide li {
+    margin-bottom: 4px;
+}
+
+.tg-guide code {
+    background: rgba(255, 255, 255, 0.85);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.78rem;
+    color: #064e3b;
+    word-break: break-word;
+}
+
 .modal-field.compact {
     margin-bottom: 8px;
 }

@@ -26,8 +26,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const tgPreviewText = document.getElementById('tg-preview-text');
     const tgOpenChatBtn = document.getElementById('tg-open-chat-btn');
     const tgSharePdfBtn = document.getElementById('tg-share-pdf-btn');
+    const tgCopyImgBtn = document.getElementById('tg-copy-img-btn');
     const tgDownloadPdfBtn = document.getElementById('tg-download-pdf-btn');
     const tgCopyTextBtn = document.getElementById('tg-copy-text-btn');
+    const tgSentGuide = document.getElementById('tg-sent-guide');
+    const tgGuideFilename = document.getElementById('tg-guide-filename');
 
     // SMS preview modal
     const smsModal = document.getElementById('sms-modal');
@@ -61,6 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let toastTimer = null;
     let currentPdfFile = null;
     let currentPdfDataUrl = '';
+    let currentReceiptCanvas = null;
 
     // Load saved settings (default: Eskiz.uz automatic API mode)
     const loadSettings = () => {
@@ -854,6 +858,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const regenerateReceiptPdf = () => {
         const canvas = renderReceiptCanvas();
+        currentReceiptCanvas = canvas;
         const { blob, jpegDataUrl } = buildPdfFromCanvas(canvas);
         const fileName = getNormalizedPdfName();
         currentPdfFile = new File([blob], fileName, { type: 'application/pdf' });
@@ -861,6 +866,26 @@ document.addEventListener('DOMContentLoaded', () => {
         pdfPreviewImg.src = jpegDataUrl;
         pdfStatusText.textContent = `Tayyor (${formatBytes(currentPdfFile.size)})`;
         pdfStatusText.classList.add('ready');
+        if (tgGuideFilename) tgGuideFilename.textContent = fileName;
+    };
+
+    const copyReceiptImageToClipboard = async () => {
+        if (!currentReceiptCanvas) regenerateReceiptPdf();
+        if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+            return false;
+        }
+        try {
+            const pngBlob = await new Promise((resolve) => {
+                currentReceiptCanvas.toBlob(resolve, 'image/png');
+            });
+            if (!pngBlob) return false;
+            await navigator.clipboard.write([
+                new ClipboardItem({ 'image/png': pngBlob })
+            ]);
+            return true;
+        } catch {
+            return false;
+        }
     };
 
     const downloadCurrentPdf = () => {
@@ -888,6 +913,7 @@ document.addEventListener('DOMContentLoaded', () => {
         updateTime();
         tgPhoneInput.value = formatUzPhoneDisplay(customerPhoneInput.value);
         tgPreviewText.value = buildTelegramText();
+        tgSentGuide.classList.add('hidden');
         regenerateReceiptPdf();
         tgModal.classList.remove('hidden');
         tgPhoneInput.focus();
@@ -942,16 +968,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
         savePdfName();
         regenerateReceiptPdf();
-        downloadCurrentPdf();
-        const copied = await copyTelegramText();
 
+        // Open Telegram chat synchronously inside user gesture so popup blockers don't stop it
         const chatUrl = `https://t.me/${phoneE164}`;
         window.open(chatUrl, '_blank', 'noopener,noreferrer');
 
+        // Download the PDF receipt for attaching as a file
+        downloadCurrentPdf();
+        tgSentGuide.classList.remove('hidden');
+
+        // Try copying the crisp receipt image so Ctrl+V in Telegram sends it immediately
+        const imgCopied = await copyReceiptImageToClipboard();
+        if (imgCopied) {
+            showToast(
+                `${phoneE164} chati ochildi! Chek rasmi nusxalandi — chatda Ctrl+V + Enter bosing (PDF ham yuklab olindi).`,
+                'success'
+            );
+            return;
+        }
+
+        const textCopied = await copyTelegramText();
         showToast(
-            copied
-                ? `${phoneE164} chati ochildi! "${currentPdfFile.name}" yuklab olindi va matn nusxalandi — chatga tashlang.`
-                : `${phoneE164} chati ochildi! "${currentPdfFile.name}" yuklab olindi.`,
+            textCopied
+                ? `${phoneE164} chati ochildi! "${currentPdfFile.name}" yuklab olindi va matn nusxalandi.`
+                : `${phoneE164} chati ochildi! "${currentPdfFile.name}" yuklab olindi — skrepka (📎) orqali yuboring.`,
             'success'
         );
     };
@@ -961,6 +1001,16 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.key === 'Enter') {
             e.preventDefault();
             openDirectTelegramChatWithPdf();
+        }
+    });
+
+    tgCopyImgBtn.addEventListener('click', async () => {
+        regenerateReceiptPdf();
+        const copied = await copyReceiptImageToClipboard();
+        if (copied) {
+            showToast('Chek rasmi nusxalandi! Telegram chatida Ctrl+V bosing.', 'success');
+        } else {
+            showToast("Brauzer rasm nusxalashni qo'llamadi (HTTPS/Vercel'da ishlaydi). PDF yuklab olib yuboring.", 'error');
         }
     });
 
