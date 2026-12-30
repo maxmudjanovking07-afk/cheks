@@ -21,11 +21,10 @@
 5. Vercel'da **Redeploy** qiling.
 6. Saytni ochganingizda chap panel pastida **`Eskiz.uz tayyor (4546)`** yashil yozuvi chiqadi. Endi mijoz raqamini kiritib **Chekni SMS yuborish -> SMS yuborish (Eskiz.uz)** tugmasini bossangiz, haqiqiy SMS chek boradi!
 
-> **Telegram + APK yuborish (bot tokensiz):**
-> 1. **Telegram + APK** tugmasini bosing.
-> 2. **Telegram telefon raqami** (`+998...`) ni kiriting va **Telegram chatiga kirish** tugmasini bosing — `t.me/+998...` orqali to'g'ridan-to'g'ri shu odamning chatiga kiradi va chek matni avtomatik nusxalanadi (chatga `Ctrl+V` / Paste qilib yuborasiz).
-> 3. O'zingizning `.apk` faylingizni tanlang — u brauzerda (IndexedDB) saqlanib qoladi va **`xostavar xaridingiz uchun raxmat.apk`** nomi bilan ulashiladi/yuklab olinadi.
-> 4. Telefonda **APK fayl bilan ulashish** tugmasi tanlangan `.apk` faylni bevosita Telegramga biriktirib yuboradi. Kompyuterda esa faylni shu nom bilan yuklab beradi.
+> **Telegram PDF chek yuborish (bot tokensiz):**
+> 1. **Telegram PDF** tugmasini bosing — har bir xariddan avtomatik chiroyli **`xostavar xaridingiz uchun raxmat.pdf`** fayli tayyorlanadi va oldindan ko'rinadi.
+> 2. **Telegram telefon raqami** (`+998...`) ni kiriting va **Telegram chatiga kirish + PDF** tugmasini bosing — `t.me/+998...` orqali to'g'ridan-to'g'ri o'sha odamning chatiga kiradi, PDF chekni yuklab beradi va matnni nusxalaydi.
+> 3. Telefonda **PDF faylni Telegramga ulashish** tugmasi tayyor `.pdf` faylni bevosita Telegramga biriktirib yuboradi.
 
 > **Muhim eslatma (Eskiz moderatsiya):** Eskiz.uz yangi akkauntlarda faqat tasdiqlangan SMS matn shablonlarini o'tkazadi. Har xil mahsulot nomlari bilan chek yuborish uchun Eskiz kabinetining **Shablonlar (Templates)** bo'limiga o'xshash chek matnini yuborib, moderatsiyadan o'tkazing.
 >

@@ -13,7 +13,7 @@
     <div class="container">
         <header>
             <h1>Savdo Kalkulyatori</h1>
-            <p>Mahsulotlarni qo'shing, hisoblang va SMS chek yoki Telegram APK yuboring</p>
+            <p>Mahsulotlarni qo'shing, hisoblang va SMS chek yoki Telegram PDF chek yuboring</p>
         </header>
 
         <main class="main-content">
@@ -117,7 +117,7 @@
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                     <path d="M21.9 4.6c.3-1.2-.8-2.2-1.9-1.7L2.6 9.8c-1.2.5-1.1 2.2.1 2.6l4.6 1.5 1.8 5.4c.3 1 1.6 1.3 2.4.5l2.7-2.6 4.7 3.4c.9.6 2.1.1 2.4-1l.6-15zM8.5 13.4l8.8-5.6-7.2 6.8-.3 3.4-1.3-4.6z"></path>
                                 </svg>
-                                <span>Telegram + APK</span>
+                                <span>Telegram PDF</span>
                             </button>
                         </div>
                         <button class="btn-error" id="clear-all" type="button">Tozalash</button>
@@ -165,11 +165,11 @@
         </div>
     </div>
 
-    <!-- Telegram + APK Modal -->
+    <!-- Telegram + PDF Receipt Modal -->
     <div class="modal-overlay hidden" id="tg-modal" role="dialog" aria-modal="true" aria-labelledby="tg-modal-title">
-        <div class="modal-card">
+        <div class="modal-card modal-card-scroll">
             <div class="modal-header">
-                <h3 id="tg-modal-title">Telegram orqali chek va APK yuborish</h3>
+                <h3 id="tg-modal-title">Telegram PDF chek yuborish</h3>
                 <button class="modal-close" id="close-tg-modal" type="button" aria-label="Yopish">&times;</button>
             </div>
 
@@ -189,59 +189,44 @@
                     </div>
                 </div>
 
-                <div class="apk-box">
-                    <div class="apk-box-header">
-                        <strong>APK fayl</strong>
-                        <span id="apk-status-text" class="apk-status">Fayl tanlanmagan</span>
+                <div class="pdf-box">
+                    <div class="pdf-box-header">
+                        <strong>Avtomatik PDF chek</strong>
+                        <span id="pdf-status-text" class="pdf-status ready">Tayyor</span>
                     </div>
 
                     <div class="modal-field compact">
-                        <label for="apk-file-name">Yuboriladigan APK fayl nomi</label>
+                        <label for="pdf-file-name">PDF fayl nomi</label>
                         <input
                             type="text"
-                            id="apk-file-name"
+                            id="pdf-file-name"
                             class="light-input"
-                            value="xostavar xaridingiz uchun raxmat.apk"
+                            value="xostavar xaridingiz uchun raxmat.pdf"
                         >
                     </div>
 
-                    <div class="apk-btn-row">
-                        <label class="btn-outline apk-upload-label" for="apk-file-input">
-                            APK fayl tanlash (.apk)
-                        </label>
-                        <input type="file" id="apk-file-input" accept=".apk,application/vnd.android.package-archive" hidden>
-                        <button class="btn-error-sm hidden" id="remove-apk-btn" type="button">O'chirish</button>
-                    </div>
-
-                    <div class="modal-field compact" style="margin-top: 10px;">
-                        <label for="apk-url-input">APK havolasi (ixtiyoriy, Telegram xabariga qo'shiladi)</label>
-                        <input
-                            type="url"
-                            id="apk-url-input"
-                            class="light-input"
-                            placeholder="https://.../xostavar.apk"
-                        >
+                    <div class="pdf-preview-wrap">
+                        <img id="pdf-preview-img" class="pdf-preview-img" alt="PDF chek ko'rinishi">
                     </div>
                 </div>
 
-                <div class="modal-field">
-                    <label for="tg-preview-text">Telegram xabar matni</label>
-                    <textarea id="tg-preview-text" rows="7"></textarea>
+                <div class="modal-field compact">
+                    <label for="tg-preview-text">Telegram xabar matni (nusxalanadi)</label>
+                    <textarea id="tg-preview-text" rows="5"></textarea>
                 </div>
 
                 <p class="modal-note">
-                    <strong>Telegram chatiga kirish</strong> tugmasi kiritilgan raqam bo'yicha to'g'ridan-to'g'ri shu odamning chatini (<code>t.me/+998...</code>) ochadi va chek matnini avtomatik nusxalaydi — chatga <strong>Paste (Ctrl+V)</strong> qilib yuborasiz. Telefonda <strong>APK fayl bilan ulashish</strong> tanlangan <code>.apk</code> faylni biriktirib yuboradi.
+                    <strong>Telegram chatiga kirish + PDF</strong> kiritilgan raqam chatini (<code>t.me/+998...</code>) ochadi, <code>.pdf</code> chek faylni tayyorlab yuklab beradi va xabar matnini nusxalaydi. Telefonda <strong>PDF faylni Telegramga ulashish</strong> tugmasi PDF chekni bevosita Telegramga biriktiradi.
                 </p>
             </div>
 
             <div class="modal-actions">
-                <button class="btn-telegram-action" id="tg-open-chat-btn" type="button">Telegram chatiga kirish</button>
-                <button class="btn-primary-action" id="tg-share-apk-btn" type="button">APK fayl bilan ulashish</button>
+                <button class="btn-telegram-action" id="tg-open-chat-btn" type="button">Telegram chatiga kirish + PDF</button>
+                <button class="btn-primary-action" id="tg-share-pdf-btn" type="button">PDF faylni Telegramga ulashish</button>
                 <div class="modal-actions-row">
-                    <button class="btn-outline" id="tg-share-link-btn" type="button">Umumiy ulashish</button>
+                    <button class="btn-outline" id="tg-download-pdf-btn" type="button">PDF yuklab olish</button>
                     <button class="btn-outline" id="tg-copy-text-btn" type="button">Matnni nusxalash</button>
                 </div>
-                <button class="btn-outline" id="tg-download-apk-btn" type="button">APK yuklab olish</button>
             </div>
         </div>
     </div>
