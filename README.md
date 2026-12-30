@@ -1,31 +1,30 @@
-# Savdo Kalkulyatori — Eskiz.uz SMS Chek
+# Savdo Kalkulyatori — SMS Chek (Eskiz.uz) va Telegram PDF Chek
 
-`https://kassa1.vercel.app/` asosida yaratilgan kassa/savdo kalkulyatori. **"Chekni chiqarish (Print)"** tugmasi o'rniga **SMS chek (Eskiz.uz)** va **Telegram + APK yuborish** tugmalari qo'shildi.
+`https://kassa1.vercel.app/` asosida yaratilgan kassa/savdo kalkulyatori. **"Chekni chiqarish (Print)"** tugmasi o'rniga **SMS chek (Eskiz.uz)** va **Telegram PDF chek (`xostavar xaridingiz uchun raxmat.pdf`)** funksiyalari qo'shildi.
 
 ## Fayllar
-- [index.html](index.html) — asosiy sahifa, `+998` telefon raqami, SMS chek oynasi va sozlamalar modali
-- [style.css](style.css) — asl saytga mos dizayn, mobil moslashuv va status indikatori
-- [script.js](script.js) — mahsulotlar jadvali, summa hisoblash, GSM-7 (arzon SMS) matn formati va Eskiz API integratsiyasi
-- [api/send-sms.js](api/send-sms.js) — Vercel serverless endpoint (`GET` holat tekshiruvi, `POST` Eskiz.uz SMS yuborish)
+- [index.html](index.html) — asosiy sahifa, SMS chek va Telegram PDF chek oynalari
+- [style.css](style.css) — asl saytga mos dizayn va mobil moslashuv
+- [script.js](script.js) — mahsulotlar jadvali, summa hisoblash, Eskiz API va avtomatik PDF chek yaratish
+- [api/send-sms.js](api/send-sms.js) — Vercel serverless endpoint (Eskiz.uz SMS yuborish)
+- [api/send-telegram.js](api/send-telegram.js) — Vercel serverless endpoint (Telegram Bot orqali PDF chekni avtomatik yuborish)
 - [.env.example](.env.example) — Vercel Environment Variables namunasi
 
-## Haqiqiy SMS (Eskiz.uz) ni ishga tushirish
+## 1. Haqiqiy SMS chek (Eskiz.uz)
+1. [my.eskiz.uz](https://my.eskiz.uz) da akkaunt oching va API parolini (**Secret key**) oling.
+2. Vercel -> **Settings -> Environment Variables** ga qo'shing:
+   - `ESKIZ_EMAIL`
+   - `ESKIZ_PASSWORD`
+   - `ESKIZ_FROM` (masalan, `4546`)
+3. **Redeploy** qiling.
 
-1. [my.eskiz.uz](https://my.eskiz.uz) da akkaunt oching va balansni to'ldiring.
-2. Eskiz kabinetidan **API paroli (Secret key)** ni oling.
-3. Loyihani (`d:\sss` papkasini) **GitHub** ga yuklab, [vercel.com](https://vercel.com) ga ulang (Deploy).
-4. Vercel -> loyiha -> **Settings -> Environment Variables** bo'limiga quyidagilarni qo'shing:
-   - `ESKIZ_EMAIL` — Eskiz.uz akkaunt emaili
-   - `ESKIZ_PASSWORD` — Eskiz.uz API paroli (Secret key)
-   - `ESKIZ_FROM` — yuboruvchi nomi (masalan, `4546`)
-5. Vercel'da **Redeploy** qiling.
-6. Saytni ochganingizda chap panel pastida **`Eskiz.uz tayyor (4546)`** yashil yozuvi chiqadi. Endi mijoz raqamini kiritib **Chekni SMS yuborish -> SMS yuborish (Eskiz.uz)** tugmasini bossangiz, haqiqiy SMS chek boradi!
+## 2. Telegram bot orqali **avtomatik PDF chek** yuborish
+1. Telegramda [@BotFather](https://t.me/BotFather) ga yozib `/newbot` orqali bot yarating va **Bot Token** ni oling.
+2. Do'koningiz guruhi/kanaliga botni admin qilib qo'shing (yoki mijoz botga `/start` bossin) va **Chat ID** ni oling (masalan, `@userinfobot` yoki guruh ID `-100...`).
+3. Vercel -> **Settings -> Environment Variables** ga qo'shing:
+   - `TELEGRAM_BOT_TOKEN` — @BotFather tokeni
+   - `TELEGRAM_CHAT_ID` — standart guruh/kanal yoki foydalanuvchi Chat ID
+4. **Redeploy** qiling.
+5. Endi saytda **Telegram PDF -> Bot orqali PDF yuborish (avtomatik)** tugmasini bosishingiz bilan **`xostavar xaridingiz uchun raxmat.pdf`** fayli Telegramga avtomatik boradi!
 
-> **Telegram PDF chek yuborish (bot tokensiz):**
-> 1. **Telegram PDF** tugmasini bosing — har bir xariddan avtomatik chiroyli **`xostavar xaridingiz uchun raxmat.pdf`** fayli tayyorlanadi va oldindan ko'rinadi.
-> 2. **Telegram telefon raqami** (`+998...`) ni kiriting va **Telegram chatiga kirish + PDF** tugmasini bosing — `t.me/+998...` orqali to'g'ridan-to'g'ri o'sha odamning chatiga kiradi, PDF chekni yuklab beradi va matnni nusxalaydi.
-> 3. Telefonda **PDF faylni Telegramga ulashish** tugmasi tayyor `.pdf` faylni bevosita Telegramga biriktirib yuboradi.
-
-> **Muhim eslatma (Eskiz moderatsiya):** Eskiz.uz yangi akkauntlarda faqat tasdiqlangan SMS matn shablonlarini o'tkazadi. Har xil mahsulot nomlari bilan chek yuborish uchun Eskiz kabinetining **Shablonlar (Templates)** bo'limiga o'xshash chek matnini yuborib, moderatsiyadan o'tkazing.
->
-> Agar serverga joylamasdan oldin kompyuterda sinamoqchi bo'lsangiz, SMS oynasidagi **SMS ilovasida ochish** tugmasi yoki **SMS sozlamalari -> Qurilma SMS ilovasi (sms:)** rejimi ham ishlaydi.
+> Qo'shimcha: bot ulamasdan ham **Telegram chatiga kirish + PDF** (`t.me/+998...`), **Ulashish (telefon)**, **Rasm nusxalash (`Ctrl+V`)** va **PDF yuklab olish** tugmalari ishlaydi.

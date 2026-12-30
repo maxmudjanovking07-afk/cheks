@@ -20,10 +20,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const tgModal = document.getElementById('tg-modal');
     const closeTgModalBtn = document.getElementById('close-tg-modal');
     const tgPhoneInput = document.getElementById('tg-phone');
+    const tgChatIdInput = document.getElementById('tg-chat-id');
+    const tgBotStatus = document.getElementById('tg-bot-status');
     const pdfStatusText = document.getElementById('pdf-status-text');
     const pdfFileNameInput = document.getElementById('pdf-file-name');
     const pdfPreviewImg = document.getElementById('pdf-preview-img');
     const tgPreviewText = document.getElementById('tg-preview-text');
+    const tgSendBotBtn = document.getElementById('tg-send-bot-btn');
     const tgOpenChatBtn = document.getElementById('tg-open-chat-btn');
     const tgSharePdfBtn = document.getElementById('tg-share-pdf-btn');
     const tgCopyImgBtn = document.getElementById('tg-copy-img-btn');
@@ -58,6 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const STORAGE_KEY_SETTINGS = 'kassa_sms_settings_v2';
     const STORAGE_KEY_SHOP = 'kassa_shop_name_v1';
     const STORAGE_KEY_PDF_NAME = 'kassa_tg_pdf_name_v1';
+    const STORAGE_KEY_TG_CHAT_ID = 'kassa_tg_chat_id_v1';
     const DEFAULT_PDF_NAME = 'xostavar xaridingiz uchun raxmat.pdf';
 
     let items = [];
@@ -574,6 +578,38 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Telegram + Automatic PDF Receipt Generator ---
     const savedPdfName = localStorage.getItem(STORAGE_KEY_PDF_NAME) || DEFAULT_PDF_NAME;
     pdfFileNameInput.value = savedPdfName;
+    tgChatIdInput.value = localStorage.getItem(STORAGE_KEY_TG_CHAT_ID) || '';
+
+    const checkTelegramBotStatus = async () => {
+        if (window.location.protocol === 'file:') {
+            tgBotStatus.textContent = "Bot orqali avtomatik yuborish Vercel'ga deploy qilinganda ishlaydi.";
+            tgBotStatus.className = 'modal-note warn';
+            return;
+        }
+        try {
+            const res = await fetch('/api/send-telegram', { method: 'GET', cache: 'no-store' });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.configured) {
+                tgBotStatus.textContent = data.hasDefaultChatId
+                    ? 'Telegram bot tayyor (standart Chat ID ulangan).'
+                    : 'Telegram bot tayyor. Chat ID kiriting.';
+                tgBotStatus.className = 'modal-note ready';
+            } else {
+                tgBotStatus.textContent = 'TELEGRAM_BOT_TOKEN hali Vercel Environment Variables da sozlanmagan.';
+                tgBotStatus.className = 'modal-note warn';
+            }
+        } catch {
+            tgBotStatus.textContent = 'Telegram bot API ulanmadi (/api/send-telegram).';
+            tgBotStatus.className = 'modal-note warn';
+        }
+    };
+
+    const blobToBase64 = (blob) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+    });
 
     const getNormalizedPdfName = () => {
         const raw = (pdfFileNameInput.value || DEFAULT_PDF_NAME).trim() || DEFAULT_PDF_NAME;
@@ -915,6 +951,7 @@ document.addEventListener('DOMContentLoaded', () => {
         tgPreviewText.value = buildTelegramText();
         tgSentGuide.classList.add('hidden');
         regenerateReceiptPdf();
+        checkTelegramBotStatus();
         tgModal.classList.remove('hidden');
         tgPhoneInput.focus();
     };
@@ -995,6 +1032,51 @@ document.addEventListener('DOMContentLoaded', () => {
             'success'
         );
     };
+
+    tgChatIdInput.addEventListener('input', () => {
+        localStorage.setItem(STORAGE_KEY_TG_CHAT_ID, tgChatIdInput.value.trim());
+    });
+
+    tgSendBotBtn.addEventListener('click', async () => {
+        if (window.location.protocol === 'file:') {
+            showToast("Bot orqali avtomatik PDF yuborish Vercel'dagi saytda ishlaydi!", 'error');
+            return;
+        }
+
+        savePdfName();
+        regenerateReceiptPdf();
+        const chatId = tgChatIdInput.value.trim();
+        localStorage.setItem(STORAGE_KEY_TG_CHAT_ID, chatId);
+
+        tgSendBotBtn.disabled = true;
+        tgSendBotBtn.textContent = 'PDF yuborilmoqda...';
+
+        try {
+            const pdfBase64 = await blobToBase64(currentPdfFile);
+            const res = await fetch('/api/send-telegram', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    chatId,
+                    fileName: currentPdfFile.name,
+                    caption: tgPreviewText.value.trim(),
+                    pdfBase64
+                })
+            });
+
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || data.ok === false) {
+                throw new Error(data.error || `Server xatosi (${res.status})`);
+            }
+
+            showToast(`"${currentPdfFile.name}" Telegramga avtomatik yuborildi!`, 'success');
+        } catch (err) {
+            showToast(`Telegram bot xatosi: ${err.message}`, 'error');
+        } finally {
+            tgSendBotBtn.disabled = false;
+            tgSendBotBtn.textContent = 'Bot orqali PDF yuborish (avtomatik)';
+        }
+    });
 
     tgOpenChatBtn.addEventListener('click', openDirectTelegramChatWithPdf);
     tgPhoneInput.addEventListener('keydown', (e) => {

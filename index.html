@@ -189,6 +189,19 @@
                     </div>
                 </div>
 
+                <div class="modal-field">
+                    <label for="tg-chat-id">Telegram Chat ID (bot orqali avtomatik PDF yuborish uchun, ixtiyoriy)</label>
+                    <input
+                        type="text"
+                        id="tg-chat-id"
+                        class="light-input"
+                        placeholder="Masalan: 123456789 yoki -1001234567890"
+                    >
+                    <p class="modal-note" id="tg-bot-status">
+                        Bot holati tekshirilmoqda...
+                    </p>
+                </div>
+
                 <div class="pdf-box">
                     <div class="pdf-box-header">
                         <strong>Avtomatik PDF chek</strong>
@@ -229,13 +242,16 @@
             </div>
 
             <div class="modal-actions">
+                <button class="btn-primary-action" id="tg-send-bot-btn" type="button">Bot orqali PDF yuborish (avtomatik)</button>
                 <button class="btn-telegram-action" id="tg-open-chat-btn" type="button">Telegram chatiga kirish + PDF</button>
-                <button class="btn-primary-action" id="tg-share-pdf-btn" type="button">PDF faylni Telegramga ulashish</button>
                 <div class="modal-actions-row">
-                    <button class="btn-outline" id="tg-copy-img-btn" type="button">Chek rasmini nusxalash</button>
+                    <button class="btn-outline" id="tg-share-pdf-btn" type="button">Ulashish (telefon)</button>
+                    <button class="btn-outline" id="tg-copy-img-btn" type="button">Rasm nusxalash</button>
+                </div>
+                <div class="modal-actions-row">
+                    <button class="btn-outline" id="tg-download-pdf-btn" type="button">PDF yuklab olish</button>
                     <button class="btn-outline" id="tg-copy-text-btn" type="button">Matnni nusxalash</button>
                 </div>
-                <button class="btn-outline" id="tg-download-pdf-btn" type="button">PDF yuklab olish</button>
             </div>
         </div>
     </div>
