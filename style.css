@@ -3,8 +3,6 @@
     --primary-hover: #2563eb;
     --sms-green: #10b981;
     --sms-green-hover: #059669;
-    --tg-blue: #229ed9;
-    --tg-blue-hover: #1b8ec4;
     --bg-dark: #0f172a;
     --card-bg: #1e293b;
     --input-bg: #334155;
@@ -208,13 +206,6 @@ header p {
     color: #94a3b8;
 }
 
-.last-sms-info {
-    margin-top: 6px;
-    font-size: 0.78rem;
-    color: #059669;
-    font-weight: 600;
-}
-
 .btn-link {
     background: none;
     border: none;
@@ -344,188 +335,16 @@ header p {
     color: #94a3b8;
 }
 
+.last-sms-info {
+    margin-top: 6px;
+    font-size: 0.78rem;
+    color: #059669;
+    font-weight: 600;
+}
+
 .receipt-actions {
     display: grid;
     gap: 10px;
-}
-
-.send-buttons-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-}
-
-.btn-telegram {
-    background: var(--tg-blue);
-    color: white;
-    border: none;
-    padding: 14px 12px;
-    border-radius: 10px;
-    font-size: 0.94rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.2s;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-}
-
-.btn-telegram:hover {
-    background: var(--tg-blue-hover);
-    transform: translateY(-1px);
-    box-shadow: 0 8px 14px -4px rgba(34, 158, 217, 0.45);
-}
-
-.btn-telegram:active {
-    transform: translateY(0);
-}
-
-.btn-telegram-action {
-    background: var(--tg-blue);
-    color: white;
-    border: none;
-    padding: 13px;
-    border-radius: 10px;
-    font-size: 0.96rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background-color 0.2s;
-}
-
-.btn-telegram-action:hover {
-    background: var(--tg-blue-hover);
-}
-
-.pdf-box {
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
-    border-radius: 12px;
-    padding: 14px;
-    margin-bottom: 14px;
-}
-
-.pdf-box-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 10px;
-    font-size: 0.9rem;
-}
-
-.pdf-status {
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: #64748b;
-    text-align: right;
-    word-break: break-word;
-}
-
-.pdf-status.ready {
-    color: #059669;
-}
-
-.pdf-preview-wrap {
-    margin-top: 10px;
-    background: #e2e8f0;
-    border-radius: 10px;
-    padding: 10px;
-    display: flex;
-    justify-content: center;
-    max-height: 220px;
-    overflow-y: auto;
-}
-
-.pdf-preview-img {
-    width: 100%;
-    max-width: 280px;
-    height: auto;
-    border-radius: 6px;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
-    background: white;
-}
-
-.tg-guide {
-    background: #ecfdf5;
-    border: 1px solid #6ee7b7;
-    color: #065f46;
-    border-radius: 12px;
-    padding: 12px 14px;
-    margin-bottom: 12px;
-    font-size: 0.82rem;
-    line-height: 1.5;
-}
-
-.tg-guide strong {
-    display: block;
-    margin-bottom: 6px;
-    font-size: 0.86rem;
-}
-
-.tg-guide ol {
-    padding-left: 18px;
-}
-
-.tg-guide li {
-    margin-bottom: 4px;
-}
-
-.tg-guide code {
-    background: rgba(255, 255, 255, 0.85);
-    padding: 1px 5px;
-    border-radius: 4px;
-    font-size: 0.78rem;
-    color: #064e3b;
-    word-break: break-word;
-}
-
-#tg-bot-status.ready {
-    color: #059669;
-    font-weight: 600;
-}
-
-#tg-bot-status.warn {
-    color: #b45309;
-    font-weight: 600;
-}
-
-.modal-field.compact {
-    margin-bottom: 8px;
-}
-
-.apk-btn-row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-}
-
-.apk-upload-label {
-    flex: 1;
-    text-align: center;
-    padding: 9px 12px;
-    font-size: 0.85rem;
-}
-
-.btn-error-sm {
-    background: white;
-    border: 1px solid #fecaca;
-    color: #ef4444;
-    padding: 9px 12px;
-    border-radius: 10px;
-    font-size: 0.82rem;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.btn-error-sm:hover {
-    background: #fef2f2;
-}
-
-.modal-actions-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
 }
 
 .btn-sms {
@@ -614,11 +433,6 @@ header p {
     padding: 24px;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
     animation: fadeIn 0.2s ease-out;
-}
-
-.modal-card-scroll {
-    max-height: 92vh;
-    overflow-y: auto;
 }
 
 .modal-header {
@@ -834,11 +648,5 @@ header p {
     }
     .receipt-panel {
         min-height: 360px;
-    }
-    .send-buttons-grid {
-        grid-template-columns: 1fr;
-    }
-    .modal-actions-row {
-        grid-template-columns: 1fr;
     }
 }

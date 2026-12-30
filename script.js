@@ -13,27 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const currentTimeSpan = document.getElementById('current-time');
     const clearAllBtn = document.getElementById('clear-all');
     const sendSmsBtn = document.getElementById('send-sms-btn');
-    const sendTgBtn = document.getElementById('send-tg-btn');
     const lastSmsInfo = document.getElementById('last-sms-info');
-
-    // Telegram + PDF modal
-    const tgModal = document.getElementById('tg-modal');
-    const closeTgModalBtn = document.getElementById('close-tg-modal');
-    const tgPhoneInput = document.getElementById('tg-phone');
-    const tgChatIdInput = document.getElementById('tg-chat-id');
-    const tgBotStatus = document.getElementById('tg-bot-status');
-    const pdfStatusText = document.getElementById('pdf-status-text');
-    const pdfFileNameInput = document.getElementById('pdf-file-name');
-    const pdfPreviewImg = document.getElementById('pdf-preview-img');
-    const tgPreviewText = document.getElementById('tg-preview-text');
-    const tgSendBotBtn = document.getElementById('tg-send-bot-btn');
-    const tgOpenChatBtn = document.getElementById('tg-open-chat-btn');
-    const tgSharePdfBtn = document.getElementById('tg-share-pdf-btn');
-    const tgCopyImgBtn = document.getElementById('tg-copy-img-btn');
-    const tgDownloadPdfBtn = document.getElementById('tg-download-pdf-btn');
-    const tgCopyTextBtn = document.getElementById('tg-copy-text-btn');
-    const tgSentGuide = document.getElementById('tg-sent-guide');
-    const tgGuideFilename = document.getElementById('tg-guide-filename');
 
     // SMS preview modal
     const smsModal = document.getElementById('sms-modal');
@@ -60,15 +40,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const STORAGE_KEY_SETTINGS = 'kassa_sms_settings_v2';
     const STORAGE_KEY_SHOP = 'kassa_shop_name_v1';
-    const STORAGE_KEY_PDF_NAME = 'kassa_tg_pdf_name_v1';
-    const STORAGE_KEY_TG_CHAT_ID = 'kassa_tg_chat_id_v1';
-    const DEFAULT_PDF_NAME = 'xostavar xaridingiz uchun raxmat.pdf';
 
     let items = [];
     let toastTimer = null;
-    let currentPdfFile = null;
-    let currentPdfDataUrl = '';
-    let currentReceiptCanvas = null;
 
     // Load saved settings (default: Eskiz.uz automatic API mode)
     const loadSettings = () => {
@@ -157,7 +131,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (toastTimer) clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
             toastEl.classList.add('hidden');
-        }, 3500);
+        }, 4000);
     };
 
     // Date and time
@@ -225,20 +199,17 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const bindPhoneFormatter = (input, syncTargets = []) => {
+    const bindPhoneFormatter = (input, syncTarget) => {
         input.addEventListener('input', () => {
             const formatted = formatUzPhoneDisplay(input.value);
             input.value = formatted;
-            syncTargets.forEach((target) => {
-                if (target) target.value = formatted;
-            });
+            if (syncTarget) syncTarget.value = formatted;
             updatePhonePreview();
         });
     };
 
-    bindPhoneFormatter(customerPhoneInput, [modalPhoneInput, tgPhoneInput]);
-    bindPhoneFormatter(modalPhoneInput, [customerPhoneInput, tgPhoneInput]);
-    bindPhoneFormatter(tgPhoneInput, [customerPhoneInput, modalPhoneInput]);
+    bindPhoneFormatter(customerPhoneInput, modalPhoneInput);
+    bindPhoneFormatter(modalPhoneInput, customerPhoneInput);
     shopNameInput.addEventListener('input', updateShopTitle);
 
     // Render receipt table safely without raw innerHTML for user strings
@@ -281,6 +252,7 @@ document.addEventListener('DOMContentLoaded', () => {
         totalAmountSpan.textContent = formatCurrency(total);
     };
 
+    // GSM-7 friendly receipt text (uses ASCII '-' so 1 SMS fits 160 chars)
     const buildReceiptText = () => {
         const shop = shopNameInput.value.trim();
         const headerTitle = shop ? `${shop.toUpperCase()} - XARID CHEKI` : 'XARID CHEKI';
@@ -401,9 +373,9 @@ document.addEventListener('DOMContentLoaded', () => {
             confirmSendSmsBtn.textContent = 'SMS yuborish (Eskiz.uz)';
             openNativeSmsBtn.classList.remove('hidden');
             if (window.location.protocol === 'file:') {
-                smsModalNote.textContent = "Sayt hozir kompyuterda (file://) ochilgan. Haqiqiy avtomatik SMS ishlashi uchun loyihani Vercel'ga joylab, ESKIZ_EMAIL va ESKIZ_PASSWORD ni kiriting.";
+                smsModalNote.textContent = "Sayt hozir kompyuterda (file://) ochilgan. Haqiqiy avtomatik SMS Vercel'ga joylab, ESKIZ_EMAIL va ESKIZ_PASSWORD kiritilganda ishlaydi.";
             } else {
-                smsModalNote.textContent = `Xabar ${smsSettings.endpoint} serveri orqali Eskiz.uz bilan mijozga avtomatik SMS sifatida yuboriladi.`;
+                smsModalNote.textContent = `Xabar ${smsSettings.endpoint} orqali Eskiz.uz bilan mijozga avtomatik SMS sifatida yuboriladi.`;
             }
         } else {
             confirmSendSmsBtn.textContent = 'SMS yuborish (sms:)';
@@ -429,7 +401,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target === smsModal) closeSmsModal();
     });
 
-    // Send via API or Native sms:
+    // Send via Eskiz.uz API or Native sms:
     confirmSendSmsBtn.addEventListener('click', async () => {
         const phoneE164 = getFullE164Phone(modalPhoneInput.value);
         if (!phoneE164) {
@@ -453,13 +425,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (window.location.protocol === 'file:') {
             showToast(
-                "Eskiz.uz avtomatik SMS faqat serverda (Vercel) ishlaydi. Hozir \"SMS ilovasida ochish\" dan foydalaning.",
+                "Eskiz.uz avtomatik SMS Vercel'dagi saytda ishlaydi. Hozir \"SMS ilovasida ochish\" dan foydalaning.",
                 'error'
             );
             return;
         }
 
-        // Send via backend API (Vercel /api/send-sms -> Eskiz.uz)
         confirmSendSmsBtn.disabled = true;
         confirmSendSmsBtn.textContent = 'Yuborilmoqda...';
 
@@ -474,6 +445,10 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             const data = await response.json().catch(() => ({}));
+
+            if (response.status === 404) {
+                throw new Error("Vercel'da /api/send-sms topilmadi (redeploy qiling).");
+            }
 
             if (!response.ok || data.ok === false) {
                 throw new Error(data.error || `Server xatosi (${response.status})`);
@@ -490,10 +465,7 @@ document.addEventListener('DOMContentLoaded', () => {
             showToast(`SMS chek ${phoneE164} raqamiga yuborildi!`, 'success');
             closeSmsModal();
         } catch (err) {
-            showToast(
-                `Eskiz xatosi: ${err.message}`,
-                'error'
-            );
+            showToast(`Eskiz xatosi: ${err.message}`, 'error');
         } finally {
             confirmSendSmsBtn.disabled = false;
             confirmSendSmsBtn.textContent = smsSettings.mode === 'api'
@@ -570,589 +542,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             if (!smsModal.classList.contains('hidden')) closeSmsModal();
-            if (!tgModal.classList.contains('hidden')) closeTgModal();
             if (!settingsModal.classList.contains('hidden')) closeSettingsModal();
         }
-    });
-
-    // --- Telegram + Automatic PDF Receipt Generator ---
-    const savedPdfName = localStorage.getItem(STORAGE_KEY_PDF_NAME) || DEFAULT_PDF_NAME;
-    pdfFileNameInput.value = savedPdfName;
-    tgChatIdInput.value = localStorage.getItem(STORAGE_KEY_TG_CHAT_ID) || '';
-
-    const checkTelegramBotStatus = async () => {
-        if (window.location.protocol === 'file:') {
-            tgBotStatus.textContent = "Bot orqali avtomatik yuborish Vercel'ga deploy qilinganda ishlaydi.";
-            tgBotStatus.className = 'modal-note warn';
-            return;
-        }
-        try {
-            const res = await fetch('/api/send-telegram', { method: 'GET', cache: 'no-store' });
-            const data = await res.json().catch(() => ({}));
-            if (res.ok && data.configured) {
-                tgBotStatus.textContent = data.hasDefaultChatId
-                    ? 'Telegram bot tayyor (standart Chat ID ulangan).'
-                    : 'Telegram bot tayyor. Chat ID kiriting.';
-                tgBotStatus.className = 'modal-note ready';
-            } else {
-                tgBotStatus.textContent = 'TELEGRAM_BOT_TOKEN hali Vercel Environment Variables da sozlanmagan.';
-                tgBotStatus.className = 'modal-note warn';
-            }
-        } catch {
-            tgBotStatus.textContent = 'Telegram bot API ulanmadi (/api/send-telegram).';
-            tgBotStatus.className = 'modal-note warn';
-        }
-    };
-
-    const blobToBase64 = (blob) => new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(reader.error);
-        reader.readAsDataURL(blob);
-    });
-
-    const getNormalizedPdfName = () => {
-        const raw = (pdfFileNameInput.value || DEFAULT_PDF_NAME).trim() || DEFAULT_PDF_NAME;
-        const safe = raw.replace(/[\\/:*?"<>|]/g, '').trim() || 'xostavar xaridingiz uchun raxmat';
-        return safe.toLowerCase().endsWith('.pdf') ? safe : `${safe}.pdf`;
-    };
-
-    const savePdfName = () => {
-        localStorage.setItem(STORAGE_KEY_PDF_NAME, getNormalizedPdfName());
-    };
-
-    const formatBytes = (bytes) => {
-        if (!bytes) return '0 B';
-        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-    };
-
-    const wrapCanvasText = (ctx, text, maxWidth) => {
-        const words = String(text || '').split(/\s+/);
-        const lines = [];
-        let line = '';
-        for (const word of words) {
-            const candidate = line ? `${line} ${word}` : word;
-            if (ctx.measureText(candidate).width > maxWidth && line) {
-                lines.push(line);
-                line = word;
-            } else {
-                line = candidate;
-            }
-        }
-        if (line) lines.push(line);
-        return lines.length > 0 ? lines : [''];
-    };
-
-    const renderReceiptCanvas = () => {
-        const width = 760;
-        const padX = 48;
-        const innerW = width - padX * 2;
-        const fontFamily = "'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif";
-
-        const shop = shopNameInput.value.trim();
-        const title = shop ? shop.toUpperCase() : 'XARID CHEKI';
-        const subTitle = shop ? 'XARID CHEKI' : '';
-        const dateText = `Sana: ${currentTimeSpan.textContent}`;
-        const phoneFull = getFullE164Phone(tgPhoneInput.value || customerPhoneInput.value);
-        const phoneText = phoneFull ? `Mijoz: +998 ${formatUzPhoneDisplay(phoneFull)}` : '';
-
-        // Measure pass
-        const measureCanvas = document.createElement('canvas');
-        const mctx = measureCanvas.getContext('2d');
-        mctx.font = `600 24px ${fontFamily}`;
-
-        const nameColW = 300;
-        const wrappedItems = items.map((item) => {
-            const nameLines = wrapCanvasText(mctx, item.name, nameColW);
-            const sum = item.qty * item.price;
-            return {
-                ...item,
-                sum,
-                nameLines,
-                rowHeight: (nameLines.length - 1) * 30 + 50
-            };
-        });
-
-        const totalSum = wrappedItems.reduce((acc, it) => acc + it.sum, 0);
-        const tableRowsHeight = wrappedItems.reduce((acc, it) => acc + it.rowHeight, 0);
-
-        let calcY = 66 + 38; // start + title
-        if (subTitle) calcY += 32;
-        calcY += 30; // date
-        if (phoneText) calcY += 30;
-        calcY += 10 + 36; // divider
-        calcY += 14 + 32; // table header
-        calcY += tableRowsHeight;
-        calcY += 34; // total row after dashed divider
-        calcY += 30 + 46; // bottom divider + thank you
-        const totalHeight = calcY + 48; // bottom padding
-
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = Math.max(420, totalHeight);
-        const ctx = canvas.getContext('2d');
-
-        // Crisp white background
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // Top blue accent bar
-        ctx.fillStyle = '#229ed9';
-        ctx.fillRect(0, 0, canvas.width, 14);
-
-        let y = 66;
-
-        // Shop title
-        ctx.fillStyle = '#0f172a';
-        ctx.textAlign = 'center';
-        ctx.font = `800 38px ${fontFamily}`;
-        ctx.fillText(title, width / 2, y);
-        y += 38;
-
-        if (subTitle) {
-            ctx.fillStyle = '#334155';
-            ctx.font = `700 22px ${fontFamily}`;
-            ctx.fillText(subTitle, width / 2, y);
-            y += 32;
-        }
-
-        ctx.fillStyle = '#64748b';
-        ctx.font = `500 21px ${fontFamily}`;
-        ctx.fillText(dateText, width / 2, y);
-        y += 30;
-
-        if (phoneText) {
-            ctx.fillStyle = '#059669';
-            ctx.font = `600 21px ${fontFamily}`;
-            ctx.fillText(phoneText, width / 2, y);
-            y += 30;
-        }
-
-        const drawDashedLine = (lineY) => {
-            ctx.save();
-            ctx.strokeStyle = '#cbd5e1';
-            ctx.lineWidth = 2.5;
-            ctx.setLineDash([10, 8]);
-            ctx.beginPath();
-            ctx.moveTo(padX, lineY);
-            ctx.lineTo(width - padX, lineY);
-            ctx.stroke();
-            ctx.restore();
-        };
-
-        y += 10;
-        drawDashedLine(y);
-        y += 36;
-
-        // Table headers
-        const xName = padX;
-        const xQty = padX + 380;
-        const xPrice = padX + 520;
-        const xSum = width - padX;
-
-        ctx.fillStyle = '#64748b';
-        ctx.font = `700 20px ${fontFamily}`;
-        ctx.textAlign = 'left';
-        ctx.fillText('Nomi', xName, y);
-        ctx.textAlign = 'right';
-        ctx.fillText('Dona', xQty, y);
-        ctx.fillText('Narxi', xPrice, y);
-        ctx.fillText('Summa', xSum, y);
-        y += 14;
-
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(padX, y);
-        ctx.lineTo(width - padX, y);
-        ctx.stroke();
-        y += 32;
-
-        // Rows
-        wrappedItems.forEach((item, index) => {
-            ctx.fillStyle = '#0f172a';
-            ctx.font = `600 23px ${fontFamily}`;
-            ctx.textAlign = 'left';
-            item.nameLines.forEach((ln, idx) => {
-                ctx.fillText(ln, xName, y + idx * 30);
-            });
-
-            ctx.font = `500 22px ${fontFamily}`;
-            ctx.textAlign = 'right';
-            ctx.fillText(String(item.qty), xQty, y);
-            ctx.fillText(formatNumber(item.price), xPrice, y);
-            ctx.font = `700 22px ${fontFamily}`;
-            ctx.fillText(formatNumber(item.sum), xSum, y);
-
-            const rowBottom = y + (item.nameLines.length - 1) * 30 + 18;
-            if (index < wrappedItems.length - 1) {
-                ctx.strokeStyle = '#f1f5f9';
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.moveTo(padX, rowBottom);
-                ctx.lineTo(width - padX, rowBottom);
-                ctx.stroke();
-            }
-            y = rowBottom + 32;
-        });
-
-        drawDashedLine(y - 18);
-        y += 34;
-
-        // Total row
-        ctx.fillStyle = '#0f172a';
-        ctx.font = `800 32px ${fontFamily}`;
-        ctx.textAlign = 'left';
-        ctx.fillText('Jami summa:', padX, y);
-        ctx.textAlign = 'right';
-        ctx.fillStyle = '#059669';
-        ctx.fillText(formatCurrency(totalSum), width - padX, y);
-        y += 30;
-
-        drawDashedLine(y);
-        y += 46;
-
-        // Footer thank you
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#0f172a';
-        ctx.font = `700 24px ${fontFamily}`;
-        ctx.fillText('xostavar xaridingiz uchun raxmat!', width / 2, y);
-
-        return canvas;
-    };
-
-    const dataUrlToBytes = (dataUrl) => {
-        const base64 = dataUrl.split(',')[1];
-        const binStr = atob(base64);
-        const bytes = new Uint8Array(binStr.length);
-        for (let i = 0; i < binStr.length; i++) {
-            bytes[i] = binStr.charCodeAt(i);
-        }
-        return bytes;
-    };
-
-    // Pure-JS valid PDF 1.4 builder wrapping crisp receipt JPEG (zero external dependencies)
-    const buildPdfFromCanvas = (canvas) => {
-        const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.94);
-        const jpegBytes = dataUrlToBytes(jpegDataUrl);
-        const pdfWidth = 280; // points (~99mm, crisp on mobile screens)
-        const pdfHeight = Math.round((canvas.height / canvas.width) * pdfWidth);
-
-        const encoder = new TextEncoder();
-        const chunks = [];
-        let offset = 0;
-        const pushBytes = (u8) => {
-            chunks.push(u8);
-            offset += u8.length;
-        };
-        const pushStr = (str) => pushBytes(encoder.encode(str));
-
-        const contentStream = `q\n${pdfWidth} 0 0 ${pdfHeight} 0 0 cm\n/Im0 Do\nQ\n`;
-        const contentBytes = encoder.encode(contentStream);
-
-        const offsets = [0];
-
-        pushStr('%PDF-1.4\n');
-        pushBytes(new Uint8Array([0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));
-
-        offsets.push(offset);
-        pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
-
-        offsets.push(offset);
-        pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
-
-        offsets.push(offset);
-        pushStr(
-            `3 0 obj\n<< /Type /Page /Parent 2 0 R /Resources << /XObject << /Im0 4 0 R >> >> /MediaBox [0 0 ${pdfWidth} ${pdfHeight}] /Contents 5 0 R >>\nendobj\n`
-        );
-
-        offsets.push(offset);
-        pushStr(
-            `4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`
-        );
-        pushBytes(jpegBytes);
-        pushStr('\nendstream\nendobj\n');
-
-        offsets.push(offset);
-        pushStr(`5 0 obj\n<< /Length ${contentBytes.length} >>\nstream\n`);
-        pushBytes(contentBytes);
-        pushStr('endstream\nendobj\n');
-
-        const xrefOffset = offset;
-        pushStr(`xref\n0 ${offsets.length}\n`);
-        pushStr('0000000000 65535 f \n');
-        for (let i = 1; i < offsets.length; i++) {
-            pushStr(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
-        }
-
-        pushStr(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
-
-        const blob = new Blob(chunks, { type: 'application/pdf' });
-        return { blob, jpegDataUrl };
-    };
-
-    const regenerateReceiptPdf = () => {
-        const canvas = renderReceiptCanvas();
-        currentReceiptCanvas = canvas;
-        const { blob, jpegDataUrl } = buildPdfFromCanvas(canvas);
-        const fileName = getNormalizedPdfName();
-        currentPdfFile = new File([blob], fileName, { type: 'application/pdf' });
-        currentPdfDataUrl = jpegDataUrl;
-        pdfPreviewImg.src = jpegDataUrl;
-        pdfStatusText.textContent = `Tayyor (${formatBytes(currentPdfFile.size)})`;
-        pdfStatusText.classList.add('ready');
-        if (tgGuideFilename) tgGuideFilename.textContent = fileName;
-    };
-
-    const copyReceiptImageToClipboard = async () => {
-        if (!currentReceiptCanvas) regenerateReceiptPdf();
-        if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
-            return false;
-        }
-        try {
-            const pngBlob = await new Promise((resolve) => {
-                currentReceiptCanvas.toBlob(resolve, 'image/png');
-            });
-            if (!pngBlob) return false;
-            await navigator.clipboard.write([
-                new ClipboardItem({ 'image/png': pngBlob })
-            ]);
-            return true;
-        } catch {
-            return false;
-        }
-    };
-
-    const downloadCurrentPdf = () => {
-        if (!currentPdfFile) regenerateReceiptPdf();
-        const downloadUrl = URL.createObjectURL(currentPdfFile);
-        const a = document.createElement('a');
-        a.href = downloadUrl;
-        a.download = currentPdfFile.name;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
-    };
-
-    const buildTelegramText = () => {
-        return `${buildReceiptText()}\nxostavar xaridingiz uchun raxmat!`;
-    };
-
-    const openTgModal = () => {
-        if (items.length === 0) {
-            showToast("Avval kamida bitta mahsulot qo'shing!", 'error');
-            pName.focus();
-            return;
-        }
-        updateTime();
-        tgPhoneInput.value = formatUzPhoneDisplay(customerPhoneInput.value);
-        tgPreviewText.value = buildTelegramText();
-        tgSentGuide.classList.add('hidden');
-        regenerateReceiptPdf();
-        checkTelegramBotStatus();
-        tgModal.classList.remove('hidden');
-        tgPhoneInput.focus();
-    };
-
-    const closeTgModal = () => {
-        tgModal.classList.add('hidden');
-    };
-
-    sendTgBtn.addEventListener('click', openTgModal);
-    closeTgModalBtn.addEventListener('click', closeTgModal);
-    tgModal.addEventListener('click', (e) => {
-        if (e.target === tgModal) closeTgModal();
-    });
-
-    pdfFileNameInput.addEventListener('input', () => {
-        savePdfName();
-        if (!tgModal.classList.contains('hidden')) {
-            regenerateReceiptPdf();
-        }
-    });
-
-    tgPhoneInput.addEventListener('input', () => {
-        if (!tgModal.classList.contains('hidden')) {
-            regenerateReceiptPdf();
-        }
-    });
-
-    const copyTelegramText = async () => {
-        const text = tgPreviewText.value.trim();
-        if (!text) return false;
-        try {
-            await navigator.clipboard.writeText(text);
-            return true;
-        } catch {
-            try {
-                tgPreviewText.select();
-                return document.execCommand('copy');
-            } catch {
-                return false;
-            }
-        }
-    };
-
-    const openDirectTelegramChatWithPdf = async () => {
-        const phoneE164 = getFullE164Phone(tgPhoneInput.value);
-        if (!phoneE164) {
-            showToast("Telegram telefon raqamini to'liq kiriting (9 ta raqam)!", 'error');
-            tgPhoneInput.focus();
-            return;
-        }
-
-        savePdfName();
-        regenerateReceiptPdf();
-
-        // Copy receipt image while tab still has focus (otherwise Chrome throws NotAllowedError)
-        const imgCopied = await copyReceiptImageToClipboard();
-        let textCopied = false;
-        if (!imgCopied) {
-            textCopied = await copyTelegramText();
-        }
-
-        // Download the PDF receipt for attaching as a file
-        downloadCurrentPdf();
-        tgSentGuide.classList.remove('hidden');
-
-        // Open Telegram chat
-        const chatUrl = `https://t.me/${phoneE164}`;
-        const popup = window.open(chatUrl, '_blank', 'noopener,noreferrer');
-
-        if (!popup) {
-            showToast(
-                `Brauzer Telegram oynasini blokladi. "${currentPdfFile.name}" yuklab olindi — t.me/${phoneE164} ni qo'lda oching.`,
-                'error'
-            );
-            return;
-        }
-
-        if (imgCopied) {
-            showToast(
-                `${phoneE164} chati ochildi! Chek rasmi nusxalandi — chatda Ctrl+V + Enter bosing (PDF ham yuklab olindi).`,
-                'success'
-            );
-        } else if (textCopied) {
-            showToast(
-                `${phoneE164} chati ochildi! "${currentPdfFile.name}" yuklab olindi va matn nusxalandi.`,
-                'success'
-            );
-        } else {
-            showToast(
-                `${phoneE164} chati ochildi! "${currentPdfFile.name}" yuklab olindi — skrepka (📎) orqali yuboring.`,
-                'success'
-            );
-        }
-    };
-
-    tgChatIdInput.addEventListener('input', () => {
-        localStorage.setItem(STORAGE_KEY_TG_CHAT_ID, tgChatIdInput.value.trim());
-    });
-
-    tgSendBotBtn.addEventListener('click', async () => {
-        if (window.location.protocol === 'file:') {
-            showToast("Bot orqali avtomatik PDF yuborish Vercel'dagi saytda ishlaydi!", 'error');
-            return;
-        }
-
-        savePdfName();
-        regenerateReceiptPdf();
-        const chatId = tgChatIdInput.value.trim();
-        localStorage.setItem(STORAGE_KEY_TG_CHAT_ID, chatId);
-
-        tgSendBotBtn.disabled = true;
-        tgSendBotBtn.textContent = 'PDF yuborilmoqda...';
-
-        try {
-            const pdfBase64 = await blobToBase64(currentPdfFile);
-            const res = await fetch('/api/send-telegram', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    chatId,
-                    fileName: currentPdfFile.name,
-                    caption: tgPreviewText.value.trim(),
-                    pdfBase64
-                })
-            });
-
-            const data = await res.json().catch(() => ({}));
-            if (res.status === 404) {
-                throw new Error("Vercel'da /api/send-telegram topilmadi (redeploy qiling va Framework Preset: Other ekanini tekshiring).");
-            }
-            if (!res.ok || data.ok === false) {
-                throw new Error(data.error || `Server xatosi (${res.status})`);
-            }
-
-            showToast(`"${currentPdfFile.name}" Telegramga avtomatik yuborildi!`, 'success');
-        } catch (err) {
-            showToast(`Telegram bot xatosi: ${err.message}`, 'error');
-        } finally {
-            tgSendBotBtn.disabled = false;
-            tgSendBotBtn.textContent = 'Bot orqali PDF yuborish (avtomatik)';
-        }
-    });
-
-    tgOpenChatBtn.addEventListener('click', openDirectTelegramChatWithPdf);
-    tgPhoneInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            openDirectTelegramChatWithPdf();
-        }
-    });
-
-    tgCopyImgBtn.addEventListener('click', async () => {
-        regenerateReceiptPdf();
-        const copied = await copyReceiptImageToClipboard();
-        if (copied) {
-            showToast('Chek rasmi nusxalandi! Telegram chatida Ctrl+V bosing.', 'success');
-        } else {
-            showToast("Brauzer rasm nusxalashni qo'llamadi (HTTPS/Vercel'da ishlaydi). PDF yuklab olib yuboring.", 'error');
-        }
-    });
-
-    tgSharePdfBtn.addEventListener('click', async () => {
-        savePdfName();
-        regenerateReceiptPdf();
-
-        const shareData = {
-            title: currentPdfFile.name,
-            text: tgPreviewText.value.trim(),
-            files: [currentPdfFile]
-        };
-
-        if (navigator.canShare && navigator.canShare({ files: [currentPdfFile] })) {
-            try {
-                await navigator.share(shareData);
-                showToast('PDF chek ulashish oynasi ochildi!', 'success');
-                return;
-            } catch (err) {
-                if (err && err.name === 'AbortError') return;
-            }
-        }
-
-        downloadCurrentPdf();
-        showToast(
-            `Brauzer to'g'ridan-to'g'ri fayl ulashishni qo'llamadi. "${currentPdfFile.name}" yuklab olindi — Telegram chatga tashlashingiz mumkin!`,
-            'info'
-        );
-    });
-
-    tgDownloadPdfBtn.addEventListener('click', () => {
-        savePdfName();
-        regenerateReceiptPdf();
-        downloadCurrentPdf();
-        showToast(`"${currentPdfFile.name}" yuklab olindi`, 'success');
-    });
-
-    tgCopyTextBtn.addEventListener('click', async () => {
-        const copied = await copyTelegramText();
-        showToast(
-            copied ? 'Telegram chek matni nusxalandi!' : 'Matnni nusxalashda xatolik',
-            copied ? 'success' : 'error'
-        );
     });
 
     // Initial render
