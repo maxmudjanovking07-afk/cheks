@@ -3,6 +3,8 @@
     --primary-hover: #2563eb;
     --sms-green: #10b981;
     --sms-green-hover: #059669;
+    --tg-blue: #229ed9;
+    --tg-blue-hover: #1b8ec4;
     --bg-dark: #0f172a;
     --card-bg: #1e293b;
     --input-bg: #334155;
@@ -347,6 +349,121 @@ header p {
     gap: 10px;
 }
 
+.send-buttons-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.btn-telegram {
+    background: var(--tg-blue);
+    color: white;
+    border: none;
+    padding: 14px 12px;
+    border-radius: 10px;
+    font-size: 0.94rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.btn-telegram:hover {
+    background: var(--tg-blue-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 14px -4px rgba(34, 158, 217, 0.45);
+}
+
+.btn-telegram:active {
+    transform: translateY(0);
+}
+
+.btn-telegram-action {
+    background: var(--tg-blue);
+    color: white;
+    border: none;
+    padding: 13px;
+    border-radius: 10px;
+    font-size: 0.96rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.btn-telegram-action:hover {
+    background: var(--tg-blue-hover);
+}
+
+.apk-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+}
+
+.apk-box-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+}
+
+.apk-status {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #64748b;
+    text-align: right;
+    word-break: break-word;
+}
+
+.apk-status.ready {
+    color: #059669;
+}
+
+.modal-field.compact {
+    margin-bottom: 8px;
+}
+
+.apk-btn-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.apk-upload-label {
+    flex: 1;
+    text-align: center;
+    padding: 9px 12px;
+    font-size: 0.85rem;
+}
+
+.btn-error-sm {
+    background: white;
+    border: 1px solid #fecaca;
+    color: #ef4444;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-error-sm:hover {
+    background: #fef2f2;
+}
+
+.modal-actions-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
 .btn-sms {
     background: var(--sms-green);
     color: white;
@@ -648,5 +765,11 @@ header p {
     }
     .receipt-panel {
         min-height: 360px;
+    }
+    .send-buttons-grid {
+        grid-template-columns: 1fr;
+    }
+    .modal-actions-row {
+        grid-template-columns: 1fr;
     }
 }

@@ -1,6 +1,6 @@
 # Savdo Kalkulyatori — Eskiz.uz SMS Chek
 
-`https://kassa1.vercel.app/` asosida yaratilgan kassa/savdo kalkulyatori. **"Chekni chiqarish (Print)"** tugmasi o'rniga **Eskiz.uz orqali haqiqiy SMS chek yuborish** funksiyasi ulangan.
+`https://kassa1.vercel.app/` asosida yaratilgan kassa/savdo kalkulyatori. **"Chekni chiqarish (Print)"** tugmasi o'rniga **SMS chek (Eskiz.uz)** va **Telegram + APK yuborish** tugmalari qo'shildi.
 
 ## Fayllar
 - [index.html](index.html) — asosiy sahifa, `+998` telefon raqami, SMS chek oynasi va sozlamalar modali
@@ -20,6 +20,12 @@
    - `ESKIZ_FROM` — yuboruvchi nomi (masalan, `4546`)
 5. Vercel'da **Redeploy** qiling.
 6. Saytni ochganingizda chap panel pastida **`Eskiz.uz tayyor (4546)`** yashil yozuvi chiqadi. Endi mijoz raqamini kiritib **Chekni SMS yuborish -> SMS yuborish (Eskiz.uz)** tugmasini bossangiz, haqiqiy SMS chek boradi!
+
+> **Telegram + APK yuborish (bot tokensiz):**
+> 1. **Telegram + APK** tugmasini bosing.
+> 2. O'zingizning `.apk` faylingizni tanlang — u brauzerda (IndexedDB) saqlanib qoladi va **`xostavar xaridingiz uchun raxmat.apk`** nomi bilan ulashiladi/yuklab olinadi.
+> 3. **Telegramda ulashish** tugmasi chek matni va (agar kiritsangiz) APK havolasini Telegram ilovasida ochadi.
+> 4. Telefonda **APK fayl bilan ulashish** tugmasi tanlangan `.apk` faylni bevosita Telegramga biriktirib yuboradi. Kompyuterda esa faylni shu nom bilan yuklab beradi.
 
 > **Muhim eslatma (Eskiz moderatsiya):** Eskiz.uz yangi akkauntlarda faqat tasdiqlangan SMS matn shablonlarini o'tkazadi. Har xil mahsulot nomlari bilan chek yuborish uchun Eskiz kabinetining **Shablonlar (Templates)** bo'limiga o'xshash chek matnini yuborib, moderatsiyadan o'tkazing.
 >

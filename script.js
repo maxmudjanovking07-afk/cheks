@@ -13,7 +13,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const currentTimeSpan = document.getElementById('current-time');
     const clearAllBtn = document.getElementById('clear-all');
     const sendSmsBtn = document.getElementById('send-sms-btn');
+    const sendTgBtn = document.getElementById('send-tg-btn');
     const lastSmsInfo = document.getElementById('last-sms-info');
+
+    // Telegram + APK modal
+    const tgModal = document.getElementById('tg-modal');
+    const closeTgModalBtn = document.getElementById('close-tg-modal');
+    const apkStatusText = document.getElementById('apk-status-text');
+    const apkFileNameInput = document.getElementById('apk-file-name');
+    const apkFileInput = document.getElementById('apk-file-input');
+    const removeApkBtn = document.getElementById('remove-apk-btn');
+    const apkUrlInput = document.getElementById('apk-url-input');
+    const tgPreviewText = document.getElementById('tg-preview-text');
+    const tgShareLinkBtn = document.getElementById('tg-share-link-btn');
+    const tgShareApkBtn = document.getElementById('tg-share-apk-btn');
+    const tgDownloadApkBtn = document.getElementById('tg-download-apk-btn');
+    const tgCopyTextBtn = document.getElementById('tg-copy-text-btn');
 
     // SMS preview modal
     const smsModal = document.getElementById('sms-modal');
@@ -40,9 +55,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const STORAGE_KEY_SETTINGS = 'kassa_sms_settings_v2';
     const STORAGE_KEY_SHOP = 'kassa_shop_name_v1';
+    const STORAGE_KEY_APK_META = 'kassa_tg_apk_meta_v1';
+    const DEFAULT_APK_NAME = 'xostavar xaridingiz uchun raxmat.apk';
+    const APK_DB_NAME = 'kassa_apk_store';
+    const APK_STORE_NAME = 'files';
+    const APK_RECORD_KEY = 'current_apk';
 
     let items = [];
     let toastTimer = null;
+    let storedApkBlob = null;
+    let storedApkSize = 0;
 
     // Load saved settings (default: Eskiz.uz automatic API mode)
     const loadSettings = () => {
@@ -541,7 +563,292 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             if (!smsModal.classList.contains('hidden')) closeSmsModal();
+            if (!tgModal.classList.contains('hidden')) closeTgModal();
             if (!settingsModal.classList.contains('hidden')) closeSettingsModal();
+        }
+    });
+
+    // --- Telegram + APK Share ---
+    const loadApkMeta = () => {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY_APK_META);
+            if (!raw) return { name: DEFAULT_APK_NAME, url: '' };
+            const parsed = JSON.parse(raw);
+            return {
+                name: (parsed.name || DEFAULT_APK_NAME).trim() || DEFAULT_APK_NAME,
+                url: (parsed.url || '').trim()
+            };
+        } catch {
+            return { name: DEFAULT_APK_NAME, url: '' };
+        }
+    };
+
+    const apkMeta = loadApkMeta();
+    apkFileNameInput.value = apkMeta.name;
+    apkUrlInput.value = apkMeta.url;
+
+    const saveApkMeta = () => {
+        const cleanName = getNormalizedApkName();
+        localStorage.setItem(STORAGE_KEY_APK_META, JSON.stringify({
+            name: cleanName,
+            url: apkUrlInput.value.trim()
+        }));
+    };
+
+    const getNormalizedApkName = () => {
+        const raw = (apkFileNameInput.value || DEFAULT_APK_NAME).trim() || DEFAULT_APK_NAME;
+        const safe = raw.replace(/[\\/:*?"<>|]/g, '').trim() || 'xostavar xaridingiz uchun raxmat';
+        return safe.toLowerCase().endsWith('.apk') ? safe : `${safe}.apk`;
+    };
+
+    const formatBytes = (bytes) => {
+        if (!bytes) return '0 B';
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    };
+
+    // IndexedDB helpers so the chosen APK persists across reloads
+    const openApkDb = () => new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) {
+            reject(new Error('IndexedDB qo\'llab-quvvatlanmaydi'));
+            return;
+        }
+        const request = indexedDB.open(APK_DB_NAME, 1);
+        request.onupgradeneeded = () => {
+            const db = request.result;
+            if (!db.objectStoreNames.contains(APK_STORE_NAME)) {
+                db.createObjectStore(APK_STORE_NAME);
+            }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+
+    const persistApkBlob = async (blob) => {
+        const db = await openApkDb();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(APK_STORE_NAME, 'readwrite');
+            tx.objectStore(APK_STORE_NAME).put(blob, APK_RECORD_KEY);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    };
+
+    const readApkBlob = async () => {
+        const db = await openApkDb();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(APK_STORE_NAME, 'readonly');
+            const req = tx.objectStore(APK_STORE_NAME).get(APK_RECORD_KEY);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+        });
+    };
+
+    const clearApkBlob = async () => {
+        const db = await openApkDb();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(APK_STORE_NAME, 'readwrite');
+            tx.objectStore(APK_STORE_NAME).delete(APK_RECORD_KEY);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    };
+
+    const updateApkStatus = () => {
+        if (storedApkBlob) {
+            apkStatusText.textContent = `Tayyor: ${getNormalizedApkName()} (${formatBytes(storedApkSize)})`;
+            apkStatusText.classList.add('ready');
+            removeApkBtn.classList.remove('hidden');
+            tgDownloadApkBtn.disabled = false;
+            tgShareApkBtn.disabled = false;
+        } else {
+            apkStatusText.textContent = 'Fayl tanlanmagan';
+            apkStatusText.classList.remove('ready');
+            removeApkBtn.classList.add('hidden');
+            tgDownloadApkBtn.disabled = true;
+            tgShareApkBtn.disabled = false;
+        }
+    };
+
+    const buildTelegramText = () => {
+        const lines = [buildReceiptText()];
+        const apkName = getNormalizedApkName();
+        const apkUrl = apkUrlInput.value.trim();
+        lines.push('');
+        lines.push(`APK: ${apkName}`);
+        if (apkUrl) {
+            lines.push(`Yuklab olish: ${apkUrl}`);
+        }
+        lines.push('xostavar xaridingiz uchun raxmat!');
+        return lines.join('\n');
+    };
+
+    // Restore saved APK file on load
+    readApkBlob()
+        .then((blob) => {
+            if (blob) {
+                storedApkBlob = blob;
+                storedApkSize = blob.size || 0;
+            }
+            updateApkStatus();
+        })
+        .catch(() => {
+            updateApkStatus();
+        });
+
+    const openTgModal = () => {
+        if (items.length === 0) {
+            showToast("Avval kamida bitta mahsulot qo'shing!", 'error');
+            pName.focus();
+            return;
+        }
+        updateTime();
+        tgPreviewText.value = buildTelegramText();
+        updateApkStatus();
+        tgModal.classList.remove('hidden');
+    };
+
+    const closeTgModal = () => {
+        tgModal.classList.add('hidden');
+    };
+
+    sendTgBtn.addEventListener('click', openTgModal);
+    closeTgModalBtn.addEventListener('click', closeTgModal);
+    tgModal.addEventListener('click', (e) => {
+        if (e.target === tgModal) closeTgModal();
+    });
+
+    apkFileNameInput.addEventListener('input', () => {
+        saveApkMeta();
+        updateApkStatus();
+    });
+
+    apkUrlInput.addEventListener('input', () => {
+        saveApkMeta();
+        tgPreviewText.value = buildTelegramText();
+    });
+
+    apkFileInput.addEventListener('change', async () => {
+        const file = apkFileInput.files && apkFileInput.files[0];
+        if (!file) return;
+
+        if (!file.name.toLowerCase().endsWith('.apk')) {
+            showToast("Faqat .apk fayl tanlang!", 'error');
+            apkFileInput.value = '';
+            return;
+        }
+
+        storedApkBlob = file;
+        storedApkSize = file.size;
+        updateApkStatus();
+
+        try {
+            await persistApkBlob(file);
+            showToast(`APK saqlandi: ${getNormalizedApkName()}`, 'success');
+        } catch {
+            showToast('APK fayl vaqtincha yuklandi (saqlashda cheklov bor)', 'info');
+        }
+    });
+
+    removeApkBtn.addEventListener('click', async () => {
+        storedApkBlob = null;
+        storedApkSize = 0;
+        apkFileInput.value = '';
+        updateApkStatus();
+        try {
+            await clearApkBlob();
+        } catch {
+            // ignore
+        }
+        showToast('APK fayl olib tashlandi', 'info');
+    });
+
+    const getNamedApkFile = () => {
+        if (!storedApkBlob) return null;
+        const name = getNormalizedApkName();
+        return new File([storedApkBlob], name, {
+            type: 'application/vnd.android.package-archive'
+        });
+    };
+
+    tgShareLinkBtn.addEventListener('click', () => {
+        saveApkMeta();
+        const text = tgPreviewText.value.trim();
+        const apkUrl = apkUrlInput.value.trim();
+        const shareUrl = apkUrl
+            ? `https://t.me/share/url?url=${encodeURIComponent(apkUrl)}&text=${encodeURIComponent(text)}`
+            : `https://t.me/share/url?url=${encodeURIComponent(' ')}&text=${encodeURIComponent(text)}`;
+        window.open(shareUrl, '_blank', 'noopener,noreferrer');
+        showToast('Telegram ulashish oynasi ochildi', 'success');
+    });
+
+    tgShareApkBtn.addEventListener('click', async () => {
+        saveApkMeta();
+        const apkFile = getNamedApkFile();
+        if (!apkFile) {
+            showToast("Avval \"APK fayl tanlash (.apk)\" tugmasi bilan fayl tanlang!", 'error');
+            return;
+        }
+
+        const text = tgPreviewText.value.trim();
+        const shareData = {
+            title: getNormalizedApkName(),
+            text,
+            files: [apkFile]
+        };
+
+        if (navigator.canShare && navigator.canShare({ files: [apkFile] })) {
+            try {
+                await navigator.share(shareData);
+                showToast('APK fayl ulashish oynasi ochildi!', 'success');
+                return;
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+            }
+        }
+
+        // Fallback: download renamed APK so user can send it directly in Telegram
+        const downloadUrl = URL.createObjectURL(apkFile);
+        const a = document.createElement('a');
+        a.href = downloadUrl;
+        a.download = apkFile.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+
+        showToast(
+            `Brauzer to'g'ridan-to'g'ri fayl ulashishni qo'llamadi. "${apkFile.name}" yuklab olindi — Telegramga tashlashingiz mumkin!`,
+            'info'
+        );
+    });
+
+    tgDownloadApkBtn.addEventListener('click', () => {
+        const apkFile = getNamedApkFile();
+        if (!apkFile) {
+            showToast("Avval APK fayl tanlang!", 'error');
+            return;
+        }
+        const downloadUrl = URL.createObjectURL(apkFile);
+        const a = document.createElement('a');
+        a.href = downloadUrl;
+        a.download = apkFile.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+        showToast(`"${apkFile.name}" yuklab olindi`, 'success');
+    });
+
+    tgCopyTextBtn.addEventListener('click', async () => {
+        const text = tgPreviewText.value;
+        try {
+            await navigator.clipboard.writeText(text);
+            showToast('Telegram chek matni nusxalandi!', 'success');
+        } catch {
+            tgPreviewText.select();
+            document.execCommand('copy');
+            showToast('Telegram chek matni nusxalandi!', 'success');
         }
     });
 
