@@ -1006,31 +1006,45 @@ document.addEventListener('DOMContentLoaded', () => {
         savePdfName();
         regenerateReceiptPdf();
 
-        // Open Telegram chat synchronously inside user gesture so popup blockers don't stop it
-        const chatUrl = `https://t.me/${phoneE164}`;
-        window.open(chatUrl, '_blank', 'noopener,noreferrer');
+        // Copy receipt image while tab still has focus (otherwise Chrome throws NotAllowedError)
+        const imgCopied = await copyReceiptImageToClipboard();
+        let textCopied = false;
+        if (!imgCopied) {
+            textCopied = await copyTelegramText();
+        }
 
         // Download the PDF receipt for attaching as a file
         downloadCurrentPdf();
         tgSentGuide.classList.remove('hidden');
 
-        // Try copying the crisp receipt image so Ctrl+V in Telegram sends it immediately
-        const imgCopied = await copyReceiptImageToClipboard();
+        // Open Telegram chat
+        const chatUrl = `https://t.me/${phoneE164}`;
+        const popup = window.open(chatUrl, '_blank', 'noopener,noreferrer');
+
+        if (!popup) {
+            showToast(
+                `Brauzer Telegram oynasini blokladi. "${currentPdfFile.name}" yuklab olindi — t.me/${phoneE164} ni qo'lda oching.`,
+                'error'
+            );
+            return;
+        }
+
         if (imgCopied) {
             showToast(
                 `${phoneE164} chati ochildi! Chek rasmi nusxalandi — chatda Ctrl+V + Enter bosing (PDF ham yuklab olindi).`,
                 'success'
             );
-            return;
+        } else if (textCopied) {
+            showToast(
+                `${phoneE164} chati ochildi! "${currentPdfFile.name}" yuklab olindi va matn nusxalandi.`,
+                'success'
+            );
+        } else {
+            showToast(
+                `${phoneE164} chati ochildi! "${currentPdfFile.name}" yuklab olindi — skrepka (📎) orqali yuboring.`,
+                'success'
+            );
         }
-
-        const textCopied = await copyTelegramText();
-        showToast(
-            textCopied
-                ? `${phoneE164} chati ochildi! "${currentPdfFile.name}" yuklab olindi va matn nusxalandi.`
-                : `${phoneE164} chati ochildi! "${currentPdfFile.name}" yuklab olindi — skrepka (📎) orqali yuboring.`,
-            'success'
-        );
     };
 
     tgChatIdInput.addEventListener('input', () => {
@@ -1065,6 +1079,9 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             const data = await res.json().catch(() => ({}));
+            if (res.status === 404) {
+                throw new Error("Vercel'da /api/send-telegram topilmadi (redeploy qiling va Framework Preset: Other ekanini tekshiring).");
+            }
             if (!res.ok || data.ok === false) {
                 throw new Error(data.error || `Server xatosi (${res.status})`);
             }
