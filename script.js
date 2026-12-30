@@ -19,12 +19,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // Telegram + APK modal
     const tgModal = document.getElementById('tg-modal');
     const closeTgModalBtn = document.getElementById('close-tg-modal');
+    const tgPhoneInput = document.getElementById('tg-phone');
     const apkStatusText = document.getElementById('apk-status-text');
     const apkFileNameInput = document.getElementById('apk-file-name');
     const apkFileInput = document.getElementById('apk-file-input');
     const removeApkBtn = document.getElementById('remove-apk-btn');
     const apkUrlInput = document.getElementById('apk-url-input');
     const tgPreviewText = document.getElementById('tg-preview-text');
+    const tgOpenChatBtn = document.getElementById('tg-open-chat-btn');
     const tgShareLinkBtn = document.getElementById('tg-share-link-btn');
     const tgShareApkBtn = document.getElementById('tg-share-apk-btn');
     const tgDownloadApkBtn = document.getElementById('tg-download-apk-btn');
@@ -221,17 +223,20 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const bindPhoneFormatter = (input, syncTarget) => {
+    const bindPhoneFormatter = (input, syncTargets = []) => {
         input.addEventListener('input', () => {
             const formatted = formatUzPhoneDisplay(input.value);
             input.value = formatted;
-            if (syncTarget) syncTarget.value = formatted;
+            syncTargets.forEach((target) => {
+                if (target) target.value = formatted;
+            });
             updatePhonePreview();
         });
     };
 
-    bindPhoneFormatter(customerPhoneInput, modalPhoneInput);
-    bindPhoneFormatter(modalPhoneInput, customerPhoneInput);
+    bindPhoneFormatter(customerPhoneInput, [modalPhoneInput, tgPhoneInput]);
+    bindPhoneFormatter(modalPhoneInput, [customerPhoneInput, tgPhoneInput]);
+    bindPhoneFormatter(tgPhoneInput, [customerPhoneInput, modalPhoneInput]);
     shopNameInput.addEventListener('input', updateShopTitle);
 
     // Render receipt table safely without raw innerHTML for user strings
@@ -697,15 +702,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
     const openTgModal = () => {
-        if (items.length === 0) {
-            showToast("Avval kamida bitta mahsulot qo'shing!", 'error');
-            pName.focus();
-            return;
-        }
         updateTime();
-        tgPreviewText.value = buildTelegramText();
+        tgPhoneInput.value = formatUzPhoneDisplay(customerPhoneInput.value);
+        tgPreviewText.value = items.length > 0 ? buildTelegramText() : 'xostavar xaridingiz uchun raxmat!';
         updateApkStatus();
         tgModal.classList.remove('hidden');
+        tgPhoneInput.focus();
     };
 
     const closeTgModal = () => {
@@ -770,6 +772,52 @@ document.addEventListener('DOMContentLoaded', () => {
             type: 'application/vnd.android.package-archive'
         });
     };
+
+    const openDirectTelegramChat = async () => {
+        const phoneE164 = getFullE164Phone(tgPhoneInput.value);
+        if (!phoneE164) {
+            showToast("Telegram telefon raqamini to'liq kiriting (9 ta raqam)!", 'error');
+            tgPhoneInput.focus();
+            return;
+        }
+
+        saveApkMeta();
+        const text = tgPreviewText.value.trim();
+        let copied = false;
+        if (text) {
+            try {
+                await navigator.clipboard.writeText(text);
+                copied = true;
+            } catch {
+                try {
+                    tgPreviewText.select();
+                    copied = document.execCommand('copy');
+                } catch {
+                    copied = false;
+                }
+            }
+        }
+
+        const chatUrl = `https://t.me/${phoneE164}`;
+        window.open(chatUrl, '_blank', 'noopener,noreferrer');
+
+        if (copied) {
+            showToast(
+                `${phoneE164} chatiga o'tildi! Chek matni nusxalandi — chatga joylab (Ctrl+V) yuboring.`,
+                'success'
+            );
+        } else {
+            showToast(`${phoneE164} Telegram chatiga o'tildi`, 'success');
+        }
+    };
+
+    tgOpenChatBtn.addEventListener('click', openDirectTelegramChat);
+    tgPhoneInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            openDirectTelegramChat();
+        }
+    });
 
     tgShareLinkBtn.addEventListener('click', () => {
         saveApkMeta();
