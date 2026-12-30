@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Savdo Kalkulyatori — SMS Chek</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Savdo Kalkulyatori</h1>
+            <p>Mahsulotlarni qo'shing, daromadni hisoblang va SMS chek yuboring</p>
+        </header>
+
+        <main class="main-content">
+            <!-- Form Section -->
+            <section class="form-panel">
+                <div class="form-group">
+                    <label for="p-name">Mahsulot nomi</label>
+                    <input type="text" id="p-name" placeholder="Masalan: Olma" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="p-qty">Dona</label>
+                    <input type="number" id="p-qty" placeholder="0" min="1" inputmode="numeric">
+                </div>
+                <div class="form-group">
+                    <label for="p-price">Sotuv narxi (so'm)</label>
+                    <input type="number" id="p-price" placeholder="0" min="0" inputmode="numeric">
+                </div>
+                <button class="add-btn" id="add-item" type="button">Qo'shish</button>
+
+                <div class="form-divider"></div>
+
+                <div class="form-group">
+                    <label for="customer-phone">Mijoz telefon raqami (SMS chek uchun)</label>
+                    <div class="phone-input-wrap">
+                        <span class="phone-prefix">+998</span>
+                        <input
+                            type="tel"
+                            id="customer-phone"
+                            placeholder="90 123 45 67"
+                            maxlength="17"
+                            inputmode="tel"
+                            autocomplete="tel-national"
+                        >
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="shop-name">Do'kon nomi (ixtiyoriy)</label>
+                    <input type="text" id="shop-name" placeholder="Masalan: Baraka Market" autocomplete="organization">
+                </div>
+
+                <div class="sms-mode-row">
+                    <span class="sms-mode-label" id="sms-mode-badge">Tekshirilmoqda...</span>
+                    <button class="btn-link" id="open-settings" type="button">SMS sozlamalari</button>
+                </div>
+            </section>
+
+            <!-- Receipt Section -->
+            <section class="receipt-panel" id="receipt-to-print">
+                <div class="receipt-header">
+                    <h2 id="receipt-shop-title">XARID CHEKI</h2>
+                    <p id="current-time">--.--.2026 --:--</p>
+                    <p id="receipt-phone-preview" class="receipt-phone hidden"></p>
+                </div>
+
+                <div class="receipt-divider"></div>
+
+                <table class="receipt-table">
+                    <thead>
+                        <tr>
+                            <th>Nomi</th>
+                            <th class="num">Dona</th>
+                            <th class="num">Narxi</th>
+                            <th class="num">Summa</th>
+                        </tr>
+                    </thead>
+                    <tbody id="items-list">
+                        <!-- Items will be added here -->
+                    </tbody>
+                </table>
+
+                <div class="empty-state" id="empty-state">
+                    Hozircha mahsulot qo'shilmagan
+                </div>
+
+                <div class="receipt-footer">
+                    <div class="total-row">
+                        <span>Jami summa:</span>
+                        <span id="total-amount">0 so'm</span>
+                    </div>
+
+                    <div class="receipt-divider"></div>
+
+                    <div class="contact-info">
+                        <p>Xaridingiz uchun rahmat!</p>
+                        <p class="hint-text">Mahsulotni o'chirish uchun ustiga bosing</p>
+                        <p class="last-sms-info hidden" id="last-sms-info"></p>
+                    </div>
+
+                    <div class="receipt-actions">
+                        <button class="btn-sms" id="send-sms-btn" type="button">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                                <path d="M8 9h8"></path>
+                                <path d="M8 13h5"></path>
+                            </svg>
+                            <span>Chekni SMS yuborish</span>
+                        </button>
+                        <button class="btn-error" id="clear-all" type="button">Tozalash</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- SMS Preview Modal -->
+    <div class="modal-overlay hidden" id="sms-modal" role="dialog" aria-modal="true" aria-labelledby="sms-modal-title">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="sms-modal-title">SMS chekni yuborish</h3>
+                <button class="modal-close" id="close-sms-modal" type="button" aria-label="Yopish">&times;</button>
+            </div>
+
+            <div class="modal-body">
+                <div class="modal-field">
+                    <label for="modal-phone">Qabul qiluvchi raqami</label>
+                    <div class="phone-input-wrap light">
+                        <span class="phone-prefix">+998</span>
+                        <input type="tel" id="modal-phone" placeholder="90 123 45 67" maxlength="17" inputmode="tel">
+                    </div>
+                </div>
+
+                <div class="modal-field">
+                    <div class="label-row">
+                        <label for="sms-preview-text">SMS matni</label>
+                        <span id="sms-char-info" class="char-info">0 belgi · 1 SMS</span>
+                    </div>
+                    <textarea id="sms-preview-text" rows="8"></textarea>
+                </div>
+
+                <p class="modal-note" id="sms-modal-note">
+                    Xabar Eskiz.uz (/api/send-sms) orqali mijoz raqamiga avtomatik SMS sifatida yuboriladi.
+                </p>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn-primary-action" id="confirm-send-sms" type="button">SMS yuborish</button>
+                <button class="btn-outline" id="copy-sms-text" type="button">Nusxa olish</button>
+                <button class="btn-outline" id="open-native-sms" type="button">SMS ilovasida ochish</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SMS Settings Modal -->
+    <div class="modal-overlay hidden" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="settings-modal-title">SMS yuborish sozlamalari</h3>
+                <button class="modal-close" id="close-settings-modal" type="button" aria-label="Yopish">&times;</button>
+            </div>
+
+            <div class="modal-body">
+                <label class="radio-card">
+                    <input type="radio" name="sms-mode" value="api" checked>
+                    <div>
+                        <strong>Avtomatik SMS — Eskiz.uz (tavsiya etiladi)</strong>
+                        <p>Vercel serveridagi <code>/api/send-sms</code> orqali tugmani bosish bilan mijozga haqiqiy SMS yuboradi.</p>
+                    </div>
+                </label>
+
+                <label class="radio-card">
+                    <input type="radio" name="sms-mode" value="native">
+                    <div>
+                        <strong>Qurilma SMS ilovasi (sms:)</strong>
+                        <p>API kalit kerak emas. Telefon yoki kompyuterdagi SMS dasturini chek matni bilan ochadi.</p>
+                    </div>
+                </label>
+
+                <div class="modal-field" id="api-endpoint-group">
+                    <label for="api-endpoint">SMS API manzili</label>
+                    <input type="text" id="api-endpoint" class="light-input" placeholder="/api/send-sms" value="/api/send-sms">
+                    <p class="modal-note">
+                        Eskiz.uz login va paroli xavfsizlik uchun faqat server muhitida (<code>ESKIZ_EMAIL</code>, <code>ESKIZ_PASSWORD</code>, <code>ESKIZ_FROM</code>) saqlanadi.
+                    </p>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn-primary-action" id="save-settings" type="button">Saqlash</button>
+                <button class="btn-outline" id="cancel-settings" type="button">Bekor qilish</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>
